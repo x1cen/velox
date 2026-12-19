@@ -159,7 +159,8 @@ pub fn export_b3sum_report(job: &JobSnapshot, out_path: &Path) -> std::io::Resul
             .as_deref()
             .or(entry.source_blake3.as_deref())
         {
-            writeln!(file, "{hash}  {}", entry.relative_path.display())?;
+            let rel = entry.relative_path.to_string_lossy().replace('\\', "/");
+            writeln!(file, "{hash}  {rel}")?;
         }
     }
     file.flush()

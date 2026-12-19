@@ -1,0 +1,192 @@
+name: Beta Pre-Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*-beta*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional custom pre-release tag (e.g. v0.1.0-beta.1)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_LTO: thin
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+  CARGO_PROFILE_RELEASE_STRIP: symbols
+
+jobs:
+  prepare:
+    name: Prepare Beta Version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Compute beta tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')"
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.tag }}" ]]; then
+            TAG="${{ inputs.tag }}"
+          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${VERSION}-beta.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: ${TAG}"
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            bin_name: velox
+            archive_ext: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            bin_name: velox.exe
+            archive_ext: zip
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux build dependencies & mold linker
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mold \
+            pkg-config \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libfontconfig1-dev
+          echo "RUSTFLAGS=-C link-arg=-fuse-ld=mold" >> "$GITHUB_ENV"
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "velox-beta-${{ matrix.target }}"
+          cache-all-crates: true
+
+      - name: Run velox-core unit tests
+        run: cargo test -p velox-core --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked --bin velox
+
+      - name: Package Linux archive
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.prepare.outputs.tag }}"
+          STAGE="dist/velox-${TAG}-${{ matrix.platform }}"
+          mkdir -p "${STAGE}/assets" "${STAGE}/packaging/linux"
+          cp "target/release/${{ matrix.bin_name }}" "${STAGE}/"
+          cp LICENSE README.md "${STAGE}/"
+          cp assets/velox-icon.png assets/velox-icon.svg "${STAGE}/assets/"
+          cp packaging/linux/* "${STAGE}/packaging/linux/"
+          tar -C dist -czf "dist/velox-${TAG}-${{ matrix.platform }}.tar.gz" "velox-${TAG}-${{ matrix.platform }}"
+
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Tag = "${{ needs.prepare.outputs.tag }}"
+          $Stage = "dist/velox-$Tag-${{ matrix.platform }}"
+          New-Item -ItemType Directory -Force -Path "$Stage/assets", "$Stage/packaging/windows" | Out-Null
+          Copy-Item "target/release/${{ matrix.bin_name }}" "$Stage/"
+          Copy-Item "LICENSE", "README.md" "$Stage/"
+          Copy-Item "assets/velox.ico", "assets/velox-icon.png" "$Stage/assets/"
+          Copy-Item "packaging/windows/*" "$Stage/packaging/windows/"
+          Compress-Archive -Path "$Stage" -DestinationPath "dist/velox-$Tag-${{ matrix.platform }}.zip" -CompressionLevel Optimal
+
+      - name: Upload packaged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: velox-${{ matrix.platform }}
+          path: dist/velox-${{ needs.prepare.outputs.tag }}-${{ matrix.platform }}.${{ matrix.archive_ext }}
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Publish Beta Pre-Release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Beta Pre-Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: "Velox ${{ needs.prepare.outputs.tag }} (Beta)"
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            Automated **Beta Pre-Release** for Velox `${{ needs.prepare.outputs.tag }}`.
+
+            ### Downloads
+            - **Linux (`x86_64`)**: `velox-${{ needs.prepare.outputs.tag }}-linux-x86_64.tar.gz`
+            - **Windows (`x86_64`)**: `velox-${{ needs.prepare.outputs.tag }}-windows-x86_64.zip`
+            - **Checksums**: `SHA256SUMS.txt`
+
+            ### Verify Checksum
+            ```bash
+            sha256sum -c SHA256SUMS.txt
+            ```
+
+            > This is a beta pre-release built automatically from commit `${{ github.sha }}`.
+          files: release-assets/*

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=VeloxCopy;VeloxMove;
+X-KDE-Submenu=Velox
+X-KDE-Priority=TopLevel
+
+[Desktop Action VeloxCopy]
+Name=Copy with Velox
+Icon=velox
+Exec=velox copy %F
+
+[Desktop Action VeloxMove]
+Name=Move with Velox
+Icon=velox
+Exec=velox move %F

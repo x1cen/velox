@@ -1,0 +1,16 @@
+[workspace]
+members = ["crates/velox-core", "crates/velox-app"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/x1cen/velox"
+authors = ["Joker"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = 3

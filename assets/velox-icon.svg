@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161F2E" />
+      <stop offset="55%" stop-color="#0D1117" />
+      <stop offset="100%" stop-color="#090C12" />
+    </linearGradient>
+    <linearGradient id="rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#334155" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0.40" />
+    </linearGradient>
+    <linearGradient id="wing-primary" x1="15%" y1="15%" x2="88%" y2="85%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="48%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#F97316" />
+    </linearGradient>
+    <linearGradient id="wing-secondary" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.72" />
+    </linearGradient>
+    <linearGradient id="wing-tip" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="52%" r="40%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22" />
+      <stop offset="58%" stop-color="#F97316" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0D1117" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer squircle badge -->
+  <rect x="28" y="28" width="456" height="456" rx="108" ry="108" fill="url(#bg-grad)" />
+  <rect x="28" y="28" width="456" height="456" rx="108" ry="108" fill="url(#glow)" />
+  <rect x="30" y="30" width="452" height="452" rx="106" ry="106" fill="none" stroke="url(#rim-grad)" stroke-width="4" />
+
+  <!-- Subtle kinetic grid streaks -->
+  <line x1="88" y1="392" x2="424" y2="392" stroke="#1E293B" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Rear cyan chevron ribbon -->
+  <path
+    d="M114 148 L178 148 L256 308 L224 374 Z"
+    fill="url(#wing-secondary)"
+  />
+
+  <!-- Main sweeping V-chevron wing (cyan -> sky -> Rust-amber) -->
+  <path
+    d="M168 148 L226 148 L266 254 L334 148 L402 148 L272 374 L224 374 L256 308 Z"
+    fill="url(#wing-primary)"
+  />
+
+  <!-- Leading kinetic amber speed shard -->
+  <path
+    d="M312 222 L398 148 L362 238 L312 276 Z"
+    fill="url(#wing-tip)"
+    opacity="0.95"
+  />
+</svg>

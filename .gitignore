@@ -1,0 +1,5 @@
+/target/
+*.tmp
+*.b3sum
+.DS_Store
+Thumbs.db

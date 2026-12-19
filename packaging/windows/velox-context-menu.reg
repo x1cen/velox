@@ -1,0 +1,33 @@
+Windows Registry Editor Version 5.00
+
+; Update the executable path below if velox.exe is installed elsewhere.
+
+[HKEY_CURRENT_USER\Software\Classes\*\shell\VeloxCopy]
+@="Copy with Velox"
+"Icon"="C:\\Program Files\\Velox\\velox.exe"
+[HKEY_CURRENT_USER\Software\Classes\*\shell\VeloxCopy\command]
+@="\"C:\\Program Files\\Velox\\velox.exe\" copy \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\*\shell\VeloxMove]
+@="Move with Velox"
+"Icon"="C:\\Program Files\\Velox\\velox.exe"
+[HKEY_CURRENT_USER\Software\Classes\*\shell\VeloxMove\command]
+@="\"C:\\Program Files\\Velox\\velox.exe\" move \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\Directory\shell\VeloxCopy]
+@="Copy folder with Velox"
+"Icon"="C:\\Program Files\\Velox\\velox.exe"
+[HKEY_CURRENT_USER\Software\Classes\Directory\shell\VeloxCopy\command]
+@="\"C:\\Program Files\\Velox\\velox.exe\" copy \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\Directory\shell\VeloxMove]
+@="Move folder with Velox"
+"Icon"="C:\\Program Files\\Velox\\velox.exe"
+[HKEY_CURRENT_USER\Software\Classes\Directory\shell\VeloxMove\command]
+@="\"C:\\Program Files\\Velox\\velox.exe\" move \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\Directory\Background\shell\VeloxPaste]
+@="Open Velox here"
+"Icon"="C:\\Program Files\\Velox\\velox.exe"
+[HKEY_CURRENT_USER\Software\Classes\Directory\Background\shell\VeloxPaste\command]
+@="\"C:\\Program Files\\Velox\\velox.exe\" copy --to \"%V\""

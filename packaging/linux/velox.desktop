@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Velox
+GenericName=File Transfer Utility
+Comment=Fast OS-aware file copier with BLAKE3 verification and smart queue
+Exec=velox %F
+Icon=velox
+Terminal=false
+Categories=Utility;FileTools;System;
+StartupWMClass=velox

@@ -1,0 +1,65 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Velox"
+    Manufacturer="Joker"
+    Version="$(var.MsiVersion)"
+    UpgradeCode="A9E4B7C2-5F18-4D63-9C21-7E4B8A3F10D2"
+    Scope="perMachine"
+    Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Velox is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="VeloxIcon.ico" SourceFile="$(var.AssetsDir)\velox.ico" />
+    <Property Id="ARPPRODUCTICON" Value="VeloxIcon.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/x1cen/velox" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/x1cen/velox" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Velox" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="MainFeature" Title="Velox File Transfer Utility" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="C3F2D8A1-7B49-4E52-8A10-3D9E5C1B2A4F">
+        <File Id="VeloxExe" Source="$(var.BinPath)" KeyPath="yes">
+          <Shortcut
+            Id="VeloxStartMenuShortcut"
+            Directory="ProgramMenuFolder"
+            Name="Velox"
+            Description="Fast OS-aware file transfer utility"
+            WorkingDirectory="INSTALLFOLDER"
+            Icon="VeloxIcon.ico"
+            Advertise="yes" />
+        </File>
+        <Environment
+          Id="VeloxPath"
+          Name="PATH"
+          Value="[INSTALLFOLDER]"
+          Permanent="no"
+          Part="last"
+          Action="set"
+          System="yes" />
+      </Component>
+
+      <Component Id="LicenseFile" Guid="D7E1A9B4-6C38-4F21-9B05-8E2C4D6F1A7B">
+        <File Id="VeloxLicense" Source="$(var.RepoRoot)\LICENSE" KeyPath="yes" />
+      </Component>
+
+      <Component Id="ReadmeFile" Guid="E4B8C2F1-9A63-4D75-8E12-1F5A9C3B7D8E">
+        <File Id="VeloxReadme" Source="$(var.RepoRoot)\README.md" KeyPath="yes" />
+      </Component>
+
+      <Component Id="IconFile" Guid="F1C7E5A9-3D48-4B62-A930-6C8E2F4B1D5A">
+        <File Id="VeloxIconAsset" Source="$(var.AssetsDir)\velox.ico" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

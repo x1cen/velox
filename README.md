@@ -120,7 +120,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ## Automated Beta Pre-Releases
 
-Every push to `main`, `v*-beta*` tag, or manual workflow dispatch runs [`.github/workflows/beta-release.yml`](.github/workflows/beta-release.yml), which builds Linux (`x86_64-unknown-linux-gnu`) and Windows (`x86_64-pc-windows-msvc`) binaries in parallel with `Swatinem/rust-cache`, `mold` linking on Linux, and parallel LLVM codegen (`codegen-units=16`), then publishes a **Beta Pre-Release** with `SHA256SUMS.txt` to [GitHub Releases](https://github.com/x1cen/velox/releases).
+Every push to `main`, `v*-beta*` tag, or manual workflow dispatch runs [`.github/workflows/beta-release.yml`](.github/workflows/beta-release.yml), which builds Linux (`x86_64-unknown-linux-gnu`: `.AppImage` + `.tar.gz`) and Windows (`x86_64-pc-windows-msvc`: `.msi` installer + portable `.zip`) packages in parallel with `Swatinem/rust-cache`, `mold` linking on Linux, and parallel LLVM codegen (`codegen-units=16`), then publishes a **Beta Pre-Release** with `SHA256SUMS.txt` to [GitHub Releases](https://github.com/x1cen/velox/releases).
 
 ## License
 

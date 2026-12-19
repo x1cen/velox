@@ -34,6 +34,7 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
+      msi_version: ${{ steps.meta.outputs.msi_version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,6 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')"
+          MSI_VERSION="${VERSION}.${GITHUB_RUN_NUMBER}"
           if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.tag }}" ]]; then
             TAG="${{ inputs.tag }}"
           elif [[ "${{ github.ref_type }}" == "tag" ]]; then
@@ -54,8 +56,9 @@ jobs:
             TAG="v${VERSION}-beta.${GITHUB_RUN_NUMBER}"
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "msi_version=${MSI_VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Release tag: ${TAG}"
+          echo "Release tag: ${TAG} (MSI version: ${MSI_VERSION})"
 
   build:
     name: Build (${{ matrix.platform }})
@@ -69,12 +72,10 @@ jobs:
             target: x86_64-unknown-linux-gnu
             platform: linux-x86_64
             bin_name: velox
-            archive_ext: tar.gz
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             platform: windows-x86_64
             bin_name: velox.exe
-            archive_ext: zip
 
     steps:
       - name: Checkout repository
@@ -98,7 +99,8 @@ jobs:
             libxcursor-dev \
             libxi-dev \
             libxrandr-dev \
-            libfontconfig1-dev
+            libfontconfig1-dev \
+            file
           echo "RUSTFLAGS=-C link-arg=-fuse-ld=mold" >> "$GITHUB_ENV"
 
       - name: Cache Cargo registry and build artifacts
@@ -127,6 +129,16 @@ jobs:
           cp packaging/linux/* "${STAGE}/packaging/linux/"
           tar -C dist -czf "dist/velox-${TAG}-${{ matrix.platform }}.tar.gz" "velox-${TAG}-${{ matrix.platform }}"
 
+      - name: Build Linux AppImage
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.prepare.outputs.tag }}"
+          bash packaging/linux/build-appimage.sh \
+            "target/release/${{ matrix.bin_name }}" \
+            "dist/velox-${TAG}-${{ matrix.platform }}.AppImage"
+
       - name: Package Windows archive
         if: runner.os == 'Windows'
         shell: pwsh
@@ -141,11 +153,36 @@ jobs:
           Copy-Item "packaging/windows/*" "$Stage/packaging/windows/"
           Compress-Archive -Path "$Stage" -DestinationPath "dist/velox-$Tag-${{ matrix.platform }}.zip" -CompressionLevel Optimal
 
+      - name: Install WiX v5 CLI & Build Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Tag = "${{ needs.prepare.outputs.tag }}"
+          $DotnetTools = Join-Path $env:USERPROFILE ".dotnet\tools"
+          if ($env:PATH -notlike "*$DotnetTools*") {
+            $env:PATH = "$DotnetTools;$env:PATH"
+          }
+          if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
+            dotnet tool install --global wix --version 5.0.2
+          }
+          wix build -arch x64 `
+            -d MsiVersion="${{ needs.prepare.outputs.msi_version }}" `
+            -d BinPath="target\release\${{ matrix.bin_name }}" `
+            -d AssetsDir="assets" `
+            -d RepoRoot="." `
+            packaging\windows\velox.wxs `
+            -o "dist\velox-$Tag-${{ matrix.platform }}.msi"
+
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v4
         with:
           name: velox-${{ matrix.platform }}
-          path: dist/velox-${{ needs.prepare.outputs.tag }}-${{ matrix.platform }}.${{ matrix.archive_ext }}
+          path: |
+            dist/velox-${{ needs.prepare.outputs.tag }}-${{ matrix.platform }}.tar.gz
+            dist/velox-${{ needs.prepare.outputs.tag }}-${{ matrix.platform }}.AppImage
+            dist/velox-${{ needs.prepare.outputs.tag }}-${{ matrix.platform }}.zip
+            dist/velox-${{ needs.prepare.outputs.tag }}-${{ matrix.platform }}.msi
           if-no-files-found: error
           retention-days: 1
 
@@ -165,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          sha256sum *.tar.gz *.AppImage *.zip *.msi > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Beta Pre-Release
@@ -179,8 +216,12 @@ jobs:
             Automated **Beta Pre-Release** for Velox `${{ needs.prepare.outputs.tag }}`.
 
             ### Downloads
-            - **Linux (`x86_64`)**: `velox-${{ needs.prepare.outputs.tag }}-linux-x86_64.tar.gz`
-            - **Windows (`x86_64`)**: `velox-${{ needs.prepare.outputs.tag }}-windows-x86_64.zip`
+            - **Linux (`x86_64`)**:
+              - `velox-${{ needs.prepare.outputs.tag }}-linux-x86_64.AppImage` (portable AppImage)
+              - `velox-${{ needs.prepare.outputs.tag }}-linux-x86_64.tar.gz` (binary + packaging archive)
+            - **Windows (`x86_64`)**:
+              - `velox-${{ needs.prepare.outputs.tag }}-windows-x86_64.msi` (installer with Start Menu shortcut & `PATH`)
+              - `velox-${{ needs.prepare.outputs.tag }}-windows-x86_64.zip` (portable archive)
             - **Checksums**: `SHA256SUMS.txt`
 
             ### Verify Checksum
